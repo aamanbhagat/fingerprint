@@ -13,3 +13,4 @@ test-results
 playwright-report
 *.mmdb
 services/collector/data
+*.tsbuildinfo
