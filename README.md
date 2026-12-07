@@ -116,5 +116,46 @@ The e2e suite checks that headless Playwright is classified as **Automated** and
 
 The collector owns port 443. It fingerprints connections for `COLLECTOR_HOST` and forwards every other SNI to Caddy, still encrypted and with a PROXY-protocol header, so the website and the collector share one IP without a TLS-terminating proxy hiding the ClientHello.
 
+## Deploy on Vercel (website) + VPS (collector)
+Vercel runs the Next.js app. It cannot run the collector, which needs raw TLS on port 443 (to read JA3/JA4 and the HTTP/2 fingerprint) and DNS on port 53. So the collector goes on any small VPS with a public IP.
+
+**1. Collector on a VPS**
+1. Create an A record: `fp.example.com` pointing at the VPS IP.
+2. Optional, for the DNS-leak test: `dns.example.com. NS ns1.example.com.` and `ns1.example.com. A <VPS IP>`.
+3. Open ports 80, 443, 53/udp and 53/tcp, then:
+   ```bash
+   cp infra/collector.env.example infra/collector.env
+   ```
+   ```bash
+   mkdir -p infra/data/collector && sudo chown -R 65532 infra/data/collector
+   ```
+   ```bash
+   cd infra && docker compose -f docker-compose.collector.yml --env-file collector.env up -d --build
+   ```
+4. Check it: `curl https://fp.example.com/healthz`.
+
+Set `ALLOWED_ORIGINS` to every origin the site is served from (the `*.vercel.app` URL and any custom domain), or browsers will block the requests.
+
+**2. Database (optional, enables saved and shared reports)**
+Create a Postgres database (Neon, Supabase, or Vercel's Postgres integration) and copy its *pooled* connection string, with `?sslmode=require`. The table is created automatically on first use. Without a database, scanning works and sharing is hidden.
+
+**3. Website on Vercel**
+1. Import the repository in Vercel.
+2. Set **Root Directory** to `apps/web`. Leave "Include files outside the root directory" on; the app imports `packages/*`. The framework (Next.js) and pnpm are detected automatically.
+3. Add environment variables:
+
+   | Variable | Example |
+   |---|---|
+   | `COLLECTOR_URL` | `https://fp.example.com` |
+   | `DNS_LEAK_ZONE` | `dns.example.com` (omit to hide the test) |
+   | `SITE_URL` | `https://prism.example.com` |
+   | `DATABASE_URL` | `postgres://...?sslmode=require` |
+   | `RETENTION_DAYS` | `30` |
+4. Deploy. These are read at request time, so changing one only needs a redeploy, not a code change.
+
+Notes:
+- The save rate limit is in memory, so on Vercel it applies per function instance. Put Vercel's firewall rate limiting on `/api/scans` if you need a hard limit.
+- Without `COLLECTOR_URL`, the site falls back to `/api/echo`. IP, headers and the browser probes still work, but TLS, HTTP/2 and IP intelligence are missing.
+
 ## Privacy
 Probes run in the browser. IP lookups use a local database, never a third-party API. The collector echoes what it sees and logs nothing. DNS-leak tokens live in memory for 5 minutes. Saved reports are kept for 30 days. See `/privacy`.

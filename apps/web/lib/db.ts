@@ -28,7 +28,14 @@ CREATE INDEX IF NOT EXISTS scans_expires_at_idx ON scans (expires_at);`;
 const g = globalThis as unknown as { __prismDb?: ReturnType<typeof create> };
 
 function create(url: string) {
-  const client = postgres(url, { max: 5, onnotice: () => undefined });
+  // On serverless hosts (Vercel) each instance keeps a single connection, and
+  // prepared statements are off so transaction-mode poolers (Neon, Supabase,
+  // pgbouncer) work.
+  const client = postgres(url, {
+    max: process.env.VERCEL ? 1 : 5,
+    prepare: false,
+    onnotice: () => undefined,
+  });
   const ready = client.unsafe(SCHEMA).then(() => undefined);
   return { db: drizzle(client), ready };
 }

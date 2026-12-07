@@ -1,7 +1,8 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  output: 'standalone',
+  // Vercel builds its own output; the Docker image needs the standalone server.
+  output: process.env.VERCEL ? undefined : 'standalone',
   transpilePackages: ['@prism/probes', '@prism/scoring'],
   poweredByHeader: false,
   outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
