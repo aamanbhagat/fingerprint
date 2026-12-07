@@ -92,12 +92,12 @@ export class ScanContext {
 
   get tlsFamily(): string | undefined {
     const tls = this.get('collector')?.tls;
-    return tls?.family ?? tlsFamilyFromJa4(tls?.ja4);
+    return tls?.family || tlsFamilyFromJa4(tls?.ja4);
   }
 
   get h2Family(): string | undefined {
     const h2 = this.get('collector')?.http2;
-    return h2?.family ?? h2FamilyFromPseudo(h2?.pseudoHeaderOrder);
+    return h2?.family || h2FamilyFromPseudo(h2?.pseudoHeaderOrder, h2?.windowUpdate);
   }
 
   /** Family the UA claims, in TLS-stack terms. */

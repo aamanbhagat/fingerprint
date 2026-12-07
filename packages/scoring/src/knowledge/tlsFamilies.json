@@ -3,7 +3,9 @@
   "cipherHashes": {
     "8daaf6152771": "chromium",
     "5b57614c22b0": "firefox",
-    "a09f3c656075": "safari"
+    "a09f3c656075": "safari",
+    "f57a46bbacb6": "go",
+    "e8f1e7e78f70": "openssl"
   },
   "_comment_pseudo": "HTTP/2 pseudo-header order -> browser family (Akamai fingerprint 4th section).",
   "pseudoHeaderOrder": {
@@ -11,5 +13,10 @@
     "m,p,a,s": "firefox",
     "m,s,p,a": "safari",
     "m,s,a,p": "safari"
-  }
+  },
+  "_comment_safari": "curl shares Safari's pseudo-header order; Safari is identified by its connection WINDOW_UPDATE.",
+  "safariWindowUpdates": [
+    10485760,
+    10420225
+  ]
 }

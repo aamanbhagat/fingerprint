@@ -16,8 +16,10 @@ export function tlsFamilyFromJa4(ja4: string | undefined): StackFamily | undefin
   return (tlsFamilies.cipherHashes as Record<string, string>)[cipherHash];
 }
 
-export function h2FamilyFromPseudo(order: string[] | undefined): StackFamily | undefined {
+export function h2FamilyFromPseudo(order: string[] | undefined, windowUpdate?: number): StackFamily | undefined {
   if (!order?.length) return undefined;
   const key = order.map((h) => h.replace(/^:/, '')[0]).join(',');
-  return (tlsFamilies.pseudoHeaderOrder as Record<string, string>)[key];
+  const family = (tlsFamilies.pseudoHeaderOrder as Record<string, string>)[key];
+  if (family === 'safari' && !tlsFamilies.safariWindowUpdates.includes(windowUpdate ?? -1)) return undefined;
+  return family;
 }
