@@ -1,7 +1,26 @@
 import type {
-  AudioData, AutomationData, CanvasData, ClientHintsData, CollectorData, CssMediaData, DnsLeakData,
-  DomRectData, FontsData, IntlData, LiesData, MathData, MediaDevicesData, NavigatorData,
-  PermissionsData, RealmSnapshot, ScreenData, SpeechData, StorageData, WebGLData, WebGPUData, WebRTCData,
+  AudioData,
+  AutomationData,
+  CanvasData,
+  ClientHintsData,
+  CollectorData,
+  CssMediaData,
+  DnsLeakData,
+  DomRectData,
+  FontsData,
+  IntlData,
+  LiesData,
+  MathData,
+  MediaDevicesData,
+  NavigatorData,
+  PermissionsData,
+  RealmSnapshot,
+  ScreenData,
+  SpeechData,
+  StorageData,
+  WebGLData,
+  WebGPUData,
+  WebRTCData,
 } from '@prism/probes';
 import { flag } from './format';
 
@@ -17,7 +36,12 @@ export interface PanelDef<T = any> {
   rows: (d: T) => Row[];
 }
 
-const PROVIDERS: Record<string, string> = { dbip: 'DB-IP Lite (CC BY 4.0)', maxmind: 'MaxMind GeoLite2', ipinfo: 'IPinfo' };
+const PROVIDERS: Record<string, string> = {
+  dbip: 'DB-IP Lite (CC BY 4.0)',
+  maxmind: 'MaxMind GeoLite2',
+  ipinfo: 'IPinfo',
+  cloudflare: 'Cloudflare edge',
+};
 export const providerLabel = (p?: string) => (p ? (PROVIDERS[p] ?? p) : undefined);
 
 const yesBad = (v: boolean | undefined): Row['tone'] => (v ? 'bad' : 'good');
@@ -33,11 +57,22 @@ export const PANELS: Record<string, PanelDef> = {
   collector: {
     title: 'IP & network',
     group: 'network',
-    description: 'What the server sees: your IP, its owner and reputation, and the TLS and HTTP/2 fingerprints of the connection.',
+    description:
+      'What the server sees: your IP, its owner and reputation, and the TLS and HTTP/2 fingerprints of the connection.',
     rows: (d: CollectorData) => [
       { label: 'IP address', value: d.ip.ip, mono: true },
-      { label: 'Location', value: [d.ip.city, d.ip.region, d.ip.country].filter(Boolean).join(', ') ? `${flag(d.ip.countryCode)} ${[d.ip.city, d.ip.region, d.ip.country].filter(Boolean).join(', ')}` : undefined },
-      { label: 'Time zone', value: d.ip.timeZone && (d.ip.timeZoneEstimated ? `${d.ip.timeZone} (estimated)` : d.ip.timeZone) },
+      {
+        label: 'Location',
+        value: [d.ip.city, d.ip.region, d.ip.country].filter(Boolean).join(', ')
+          ? `${flag(d.ip.countryCode)} ${[d.ip.city, d.ip.region, d.ip.country].filter(Boolean).join(', ')}`
+          : undefined,
+      },
+      {
+        label: 'Time zone',
+        value:
+          d.ip.timeZone &&
+          (d.ip.timeZoneEstimated ? `${d.ip.timeZone} (estimated)` : d.ip.timeZone),
+      },
       { label: 'ISP / ASN', value: d.ip.asn ? `AS${d.ip.asn} ${d.ip.org ?? ''}` : d.ip.org },
       { label: 'Datacenter', value: d.ip.isDatacenter, tone: yesBad(d.ip.isDatacenter) },
       { label: 'VPN / proxy network', value: d.ip.isVpn, tone: yesBad(d.ip.isVpn) },
@@ -49,9 +84,16 @@ export const PANELS: Record<string, PanelDef> = {
       { label: 'JA3n hash', value: d.tls?.ja3nHash, mono: true },
       { label: 'TLS stack', value: d.tls?.family },
       { label: 'HTTP/2 (Akamai)', value: d.http2?.akamai, mono: true },
-      { label: 'Proxy headers', value: d.proxyHeaders, tone: d.proxyHeaders?.length ? 'bad' : 'good' },
+      {
+        label: 'Proxy headers',
+        value: d.proxyHeaders,
+        tone: d.proxyHeaders?.length ? 'bad' : 'good',
+      },
       { label: 'IP database', value: providerLabel(d.ip.provider) },
-      { label: 'Data source', value: d.source === 'collector' ? 'Direct collector' : 'Fallback (no TLS data)' },
+      {
+        label: 'Data source',
+        value: d.source === 'collector' ? 'Direct collector' : 'Fallback (no TLS data)',
+      },
     ],
   },
   headers: {
@@ -67,7 +109,12 @@ export const PANELS: Record<string, PanelDef> = {
     description: 'ICE candidates your browser gathers. Public addresses here can bypass a proxy.',
     rows: (d: WebRTCData) => [
       { label: 'Public IPs (STUN)', value: d.publicIps, mono: true },
-      { label: 'Local IPs', value: d.localIps, mono: true, tone: d.localIps.length ? 'warn' : 'good' },
+      {
+        label: 'Local IPs',
+        value: d.localIps,
+        mono: true,
+        tone: d.localIps.length ? 'warn' : 'good',
+      },
       { label: 'mDNS protection', value: d.mdns },
       { label: 'Candidates', value: d.candidates.length },
       { label: 'STUN server', value: d.stun, mono: true },
@@ -79,7 +126,11 @@ export const PANELS: Record<string, PanelDef> = {
     description: 'The recursive resolvers that looked up our random test hostnames for you.',
     rows: (d: DnsLeakData) =>
       d.resolvers.length
-        ? d.resolvers.map((r) => ({ label: `${flag(r.countryCode)} ${r.countryCode ?? '??'}`, value: `${r.ip}${r.org ? ` · ${r.org}` : ''}`, mono: true }))
+        ? d.resolvers.map((r) => ({
+            label: `${flag(r.countryCode)} ${r.countryCode ?? '??'}`,
+            value: `${r.ip}${r.org ? ` · ${r.org}` : ''}`,
+            mono: true,
+          }))
         : [{ label: 'Resolvers', value: 'None observed' }],
   },
   navigator: {
@@ -99,17 +150,25 @@ export const PANELS: Record<string, PanelDef> = {
       { label: 'Cookies enabled', value: d.cookieEnabled },
       { label: 'PDF viewer', value: d.pdfViewerEnabled },
       { label: 'Plugins', value: d.plugins.length },
-      { label: 'Connection', value: d.connection ? `${d.connection.effectiveType ?? '?'} · ${d.connection.rtt ?? '?'} ms RTT` : undefined },
+      {
+        label: 'Connection',
+        value: d.connection
+          ? `${d.connection.effectiveType ?? '?'} · ${d.connection.rtt ?? '?'} ms RTT`
+          : undefined,
+      },
     ],
   },
   clientHints: {
     title: 'Client Hints',
     group: 'browser',
-    description: 'Chromium\'s structured replacement for the User-Agent string.',
+    description: "Chromium's structured replacement for the User-Agent string.",
     rows: (d: ClientHintsData) => [
       { label: 'Brands', value: d.brands.map((b) => `${b.brand} ${b.version}`) },
       { label: 'Platform', value: [d.platform, d.platformVersion].filter(Boolean).join(' ') },
-      { label: 'Architecture', value: [d.architecture, d.bitness && `${d.bitness}-bit`].filter(Boolean).join(' ') },
+      {
+        label: 'Architecture',
+        value: [d.architecture, d.bitness && `${d.bitness}-bit`].filter(Boolean).join(' '),
+      },
       { label: 'Mobile', value: d.mobile },
       { label: 'Model', value: d.model },
       { label: 'Full version', value: d.uaFullVersion },
@@ -122,7 +181,10 @@ export const PANELS: Record<string, PanelDef> = {
     description: 'Time zone and regional formatting preferences.',
     rows: (d: IntlData) => [
       { label: 'Time zone', value: d.timeZone },
-      { label: 'UTC offset', value: `${d.dateOffset <= 0 ? '+' : '−'}${Math.abs(d.dateOffset / 60)} h` },
+      {
+        label: 'UTC offset',
+        value: `${d.dateOffset <= 0 ? '+' : '−'}${Math.abs(d.dateOffset / 60)} h`,
+      },
       { label: 'Locale', value: d.locale },
       { label: 'Calendar', value: d.calendar },
       { label: 'Numbering', value: d.numberingSystem },
@@ -148,21 +210,26 @@ export const PANELS: Record<string, PanelDef> = {
   storage: {
     title: 'Storage',
     group: 'browser',
-    description: 'Which storage mechanisms trackers can use, and your quota (small quotas suggest private mode).',
+    description:
+      'Which storage mechanisms trackers can use, and your quota (small quotas suggest private mode).',
     rows: (d: StorageData) => [
       { label: 'Cookies', value: d.cookies },
       { label: 'localStorage', value: d.localStorage },
       { label: 'sessionStorage', value: d.sessionStorage },
       { label: 'IndexedDB', value: d.indexedDB },
       { label: 'Service workers', value: d.serviceWorker },
-      { label: 'Quota', value: d.quotaMB !== undefined ? `${d.quotaMB.toLocaleString()} MB` : undefined },
+      {
+        label: 'Quota',
+        value: d.quotaMB !== undefined ? `${d.quotaMB.toLocaleString()} MB` : undefined,
+      },
     ],
   },
   permissions: {
     title: 'Permissions',
     group: 'browser',
     description: 'Current permission states (reading them never prompts you).',
-    rows: (d: PermissionsData) => Object.entries(d.states).map(([k, v]) => ({ label: k, value: v })),
+    rows: (d: PermissionsData) =>
+      Object.entries(d.states).map(([k, v]) => ({ label: k, value: v })),
   },
   cssMedia: {
     title: 'CSS media features',
@@ -198,7 +265,11 @@ export const PANELS: Record<string, PanelDef> = {
     rows: (d: CanvasData) => [
       { label: 'Hash', value: d.hash, mono: true },
       { label: 'Text hash', value: d.textHash, mono: true },
-      { label: 'Noise detected', value: d.unstable || d.pixelTampering, tone: yesBad(d.unstable || d.pixelTampering) },
+      {
+        label: 'Noise detected',
+        value: d.unstable || d.pixelTampering,
+        tone: yesBad(d.unstable || d.pixelTampering),
+      },
       { label: 'Blocked', value: d.blocked, tone: d.blocked ? 'warn' : undefined },
     ],
   },
@@ -243,14 +314,18 @@ export const PANELS: Record<string, PanelDef> = {
   fonts: {
     title: 'Fonts',
     group: 'fingerprint',
-    description: 'Installed fonts, detected by measuring text. They reveal your OS and installed software.',
+    description:
+      'Installed fonts, detected by measuring text. They reveal your OS and installed software.',
     rows: (d: FontsData) => [
       { label: 'Detected', value: `${d.detected.length} of ${d.tested}` },
       { label: 'Windows fonts', value: d.byOS.windows },
       { label: 'macOS fonts', value: d.byOS.mac },
       { label: 'Linux fonts', value: d.byOS.linux },
       { label: 'Hash', value: d.hash, mono: true },
-      { label: 'List', value: d.detected.slice(0, 12).join(', ') + (d.detected.length > 12 ? '…' : '') },
+      {
+        label: 'List',
+        value: d.detected.slice(0, 12).join(', ') + (d.detected.length > 12 ? '…' : ''),
+      },
     ],
   },
   domrect: {
@@ -266,7 +341,10 @@ export const PANELS: Record<string, PanelDef> = {
     title: 'Math engine',
     group: 'fingerprint',
     description: 'Floating-point results that differ between JavaScript engines and CPUs.',
-    rows: (d: MathData) => [{ label: 'Hash', value: d.hash, mono: true }, { label: 'tan(-1e300)', value: d.values.tan, mono: true }],
+    rows: (d: MathData) => [
+      { label: 'Hash', value: d.hash, mono: true },
+      { label: 'tan(-1e300)', value: d.values.tan, mono: true },
+    ],
   },
   automation: {
     title: 'Automation',
@@ -276,10 +354,18 @@ export const PANELS: Record<string, PanelDef> = {
       { label: 'navigator.webdriver', value: d.webdriver, tone: yesBad(d.webdriver) },
       { label: 'CDP / DevTools', value: d.cdp, tone: d.cdp ? 'warn' : 'good' },
       { label: 'Headless UA', value: d.headlessUA, tone: yesBad(d.headlessUA) },
-      { label: 'Framework globals', value: d.globals.length ? d.globals : 'None', tone: d.globals.length ? 'bad' : 'good' },
+      {
+        label: 'Framework globals',
+        value: d.globals.length ? d.globals : 'None',
+        tone: d.globals.length ? 'bad' : 'good',
+      },
       { label: 'window.chrome', value: d.windowChrome },
       { label: 'Plugins', value: d.pluginsLength },
-      { label: 'Permission mismatch', value: d.permissionMismatch, tone: yesBad(d.permissionMismatch) },
+      {
+        label: 'Permission mismatch',
+        value: d.permissionMismatch,
+        tone: yesBad(d.permissionMismatch),
+      },
       { label: 'Page focused', value: d.hasFocus },
     ],
   },
@@ -289,14 +375,23 @@ export const PANELS: Record<string, PanelDef> = {
     description: 'Checks that native browser functions have not been replaced by JavaScript.',
     rows: (d: LiesData) => [
       { label: 'APIs checked', value: d.checked },
-      { label: 'Patched APIs', value: d.lies.length ? d.lies.map((l) => l.api) : 'None', tone: d.lies.length ? 'bad' : 'good' },
-      { label: 'Own navigator props', value: d.navigatorOwnProps.length ? d.navigatorOwnProps : 'None', tone: d.navigatorOwnProps.length ? 'bad' : 'good' },
+      {
+        label: 'Patched APIs',
+        value: d.lies.length ? d.lies.map((l) => l.api) : 'None',
+        tone: d.lies.length ? 'bad' : 'good',
+      },
+      {
+        label: 'Own navigator props',
+        value: d.navigatorOwnProps.length ? d.navigatorOwnProps : 'None',
+        tone: d.navigatorOwnProps.length ? 'bad' : 'good',
+      },
     ],
   },
   worker: {
     title: 'Web Worker',
     group: 'integrity',
-    description: 'Values read from a separate worker thread, which script-based spoofers often miss.',
+    description:
+      'Values read from a separate worker thread, which script-based spoofers often miss.',
     rows: realmRows,
   },
   iframe: {

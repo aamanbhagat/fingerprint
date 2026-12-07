@@ -20,7 +20,8 @@ export default function Privacy() {
         </li>
         <li>
           Your IP address is looked up in a database stored on our own server (DB-IP Lite). It is never sent to a
-          third-party geolocation API.
+          third-party geolocation API. If the collector is unavailable on a Cloudflare-hosted copy of the site, the
+          approximate location comes from the metadata Cloudflare already attaches to each request instead.
         </li>
         <li>The WebRTC test contacts a public STUN server, as any video-call site would.</li>
         <li>Your last 10 scans are kept in your browser&apos;s localStorage for the Compare feature. Clearing site data removes them.</li>

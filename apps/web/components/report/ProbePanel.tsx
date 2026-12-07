@@ -12,6 +12,7 @@ export function ProbePanel({ id, result, title }: { id: string; result?: ProbeRe
   const [raw, setRaw] = useState(false);
   const def = PANELS[id];
   const name = title ?? def?.title ?? id;
+  const rows = result?.status === 'ok' ? safeRows(def, result.data) : undefined;
   return (
     <section className="card flex flex-col p-4" aria-labelledby={`panel-${id}`} aria-busy={!result}>
       <div className="flex items-start justify-between gap-2">
@@ -46,11 +47,11 @@ export function ProbePanel({ id, result, title }: { id: string; result?: ProbeRe
           </div>
         ) : result.status !== 'ok' ? (
           <p className="text-sm text-zinc-500">{result.error}</p>
-        ) : raw || !def ? (
+        ) : raw || !rows ? (
           <pre className="max-h-72 overflow-auto rounded-lg bg-zinc-100 p-3 font-mono text-xs dark:bg-zinc-950">{JSON.stringify(result.data, null, 2)}</pre>
         ) : (
           <dl className="divide-y divide-zinc-100 text-sm dark:divide-zinc-800/70">
-            {def.rows(result.data).map((row, i) => (
+            {rows.map((row, i) => (
               <div key={`${row.label}-${i}`} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 py-1.5">
                 <dt className="truncate text-zinc-500" title={row.label}>{row.label}</dt>
                 <dd
@@ -72,4 +73,14 @@ export function ProbePanel({ id, result, title }: { id: string; result?: ProbeRe
       {result && <p className="mt-3 text-[11px] text-zinc-400">{result.durationMs} ms</p>}
     </section>
   );
+}
+
+/** Panel rows, or undefined when the data has an unexpected shape (then raw JSON is shown). */
+function safeRows(def: (typeof PANELS)[string] | undefined, data: unknown) {
+  if (!def) return undefined;
+  try {
+    return def.rows(data as never);
+  } catch {
+    return undefined;
+  }
 }

@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const collector = process.env.E2E_COLLECTOR_URL ?? 'https://127.0.0.1:8443';
+// Set E2E_BASE_URL to test an already-running build (e.g. `pnpm cf:preview` on :8787).
+const external = !!process.env.E2E_BASE_URL;
 
 export default defineConfig({
   testDir: './e2e',
@@ -14,7 +16,13 @@ export default defineConfig({
     trace: 'off',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], launchOptions: { args: ['--ignore-certificate-errors'] } } },
+    {
+      name: 'desktop',
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: { args: ['--ignore-certificate-errors'] },
+      },
+    },
   ],
   webServer: [
     {
@@ -26,12 +34,16 @@ export default defineConfig({
       env: { LISTEN_ADDR: '127.0.0.1:8443', TOR_EXIT_LIST_URL: '', GOTOOLCHAIN: 'local' },
       timeout: 120_000,
     },
-    {
-      command: 'pnpm dev',
-      url: 'http://localhost:3000',
-      reuseExistingServer: true,
-      env: { COLLECTOR_URL: collector, DATABASE_URL: process.env.DATABASE_URL ?? '' },
-      timeout: 120_000,
-    },
+    ...(external
+      ? []
+      : [
+          {
+            command: 'pnpm dev',
+            url: 'http://localhost:3000',
+            reuseExistingServer: true,
+            env: { COLLECTOR_URL: collector, DATABASE_URL: process.env.DATABASE_URL ?? '' },
+            timeout: 120_000,
+          },
+        ]),
   ],
 });

@@ -38,7 +38,12 @@ export async function POST(req: Request) {
   if (!results) return NextResponse.json({ error: 'No scan results' }, { status: 400 });
 
   const createdAt = new Date(Math.min(Date.now(), Number(body.createdAt) || Date.now()));
-  const report = score(results, { complete: true, now: createdAt });
+  let report: ReturnType<typeof score>;
+  try {
+    report = score(results, { complete: true, now: createdAt });
+  } catch {
+    return NextResponse.json({ error: 'Scan results are malformed' }, { status: 400 });
+  }
   const id = nanoid(10);
   const deleteToken = nanoid(24);
   const expiresAt = new Date(Date.now() + RETENTION_DAYS * 86_400_000);

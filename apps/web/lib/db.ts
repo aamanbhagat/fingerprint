@@ -2,6 +2,7 @@ import 'server-only';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import postgres from 'postgres';
+import { databaseUrl, onWorkers } from './runtime';
 
 export const scans = pgTable('scans', {
   id: text('id').primaryKey(),
@@ -25,28 +26,43 @@ CREATE TABLE IF NOT EXISTS scans (
 );
 CREATE INDEX IF NOT EXISTS scans_expires_at_idx ON scans (expires_at);`;
 
-const g = globalThis as unknown as { __prismDb?: ReturnType<typeof create> };
+const g = globalThis as unknown as {
+  __prismDb?: ReturnType<typeof create>;
+  __prismSchemaReady?: boolean;
+};
 
 function create(url: string) {
-  // On serverless hosts (Vercel) each instance keeps a single connection, and
-  // prepared statements are off so transaction-mode poolers (Neon, Supabase,
-  // pgbouncer) work.
+  // On serverless hosts each instance keeps a single connection, and prepared
+  // statements are off so transaction-mode poolers (Neon, Supabase, pgbouncer,
+  // Hyperdrive) work.
   const client = postgres(url, {
-    max: process.env.VERCEL ? 1 : 5,
+    max: process.env.VERCEL || onWorkers() ? 1 : 5,
     prepare: false,
+    fetch_types: false,
     onnotice: () => undefined,
   });
-  const ready = client.unsafe(SCHEMA).then(() => undefined);
+  const ready = g.__prismSchemaReady
+    ? Promise.resolve()
+    : client.unsafe(SCHEMA).then(() => {
+        g.__prismSchemaReady = true;
+      });
   return { db: drizzle(client), ready };
 }
 
-/** Returns the database, or undefined when DATABASE_URL is not configured. */
+/** Returns the database, or undefined when no database is configured. */
 export async function getDb() {
-  const url = process.env.DATABASE_URL;
+  const url = databaseUrl();
   if (!url) return undefined;
-  g.__prismDb ??= create(url);
-  await g.__prismDb.ready;
-  return g.__prismDb.db;
+  // Workers cannot reuse a socket opened by another request, so there each
+  // request gets its own client (cheap behind Hyperdrive). Elsewhere it is shared.
+  const conn = onWorkers() ? create(url) : (g.__prismDb ??= create(url));
+  try {
+    await conn.ready;
+  } catch (err) {
+    if (conn === g.__prismDb) g.__prismDb = undefined;
+    throw err;
+  }
+  return conn.db;
 }
 
 export const RETENTION_DAYS = Number(process.env.RETENTION_DAYS ?? 30);

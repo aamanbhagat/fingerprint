@@ -15,3 +15,6 @@ playwright-report
 services/collector/data
 *.tsbuildinfo
 infra/collector.env
+.open-next
+.wrangler
+.dev.vars

@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "prism-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  // esbuild's keepNames wraps functions in __name(), which breaks scripts that
+  // are stringified into the page (the theme script, worker and iframe probes).
+  "keep_names": false,
+  // Settings live in the dashboard (Worker -> Settings -> Variables and Secrets)
+  // or in .dev.vars for local preview. keep_vars stops deploys from wiping them.
+  //   COLLECTOR_URL, DNS_LEAK_ZONE, SITE_URL, RETENTION_DAYS (plain text)
+  //   DATABASE_URL (secret: pnpm wrangler secret put DATABASE_URL), or Hyperdrive below
+  "keep_vars": true
+  // Optional, recommended with Postgres: Hyperdrive pools connections near the database.
+  //   pnpm wrangler hyperdrive create prism-db --connection-string="postgres://..."
+  // "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id printed by the command above>" }]
+}

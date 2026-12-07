@@ -96,6 +96,11 @@ cd services/collector && go test ./...      # ClientHello/JA4, HTTP/2, DNS, IP i
 cd apps/web && DATABASE_URL=… pnpm e2e      # Playwright: full scan, share, compare, tools, theme, mobile
 ```
 
+To run the same suite against the Workers build, start `pnpm cf:preview` and then:
+```bash
+cd apps/web && E2E_BASE_URL=http://localhost:8787 pnpm e2e
+```
+
 The e2e suite checks that headless Playwright is classified as **Automated** and that Chromium's TLS fingerprint is recognised as Chromium (`…_8daaf6152771_…`).
 
 ## Deployment (single host)
@@ -156,6 +161,53 @@ Create a Postgres database (Neon, Supabase, or Vercel's Postgres integration) an
 Notes:
 - The save rate limit is in memory, so on Vercel it applies per function instance. Put Vercel's firewall rate limiting on `/api/scans` if you need a hard limit.
 - Without `COLLECTOR_URL`, the site falls back to `/api/echo`. IP, headers and the browser probes still work, but TLS, HTTP/2 and IP intelligence are missing.
+
+## Deploy on Cloudflare Workers (website) + VPS (collector)
+The same app also runs on Cloudflare Workers through the [OpenNext adapter](https://opennext.js.org/cloudflare). The collector still goes on a VPS: set it up exactly as in step 1 of the Vercel section, and add your `*.workers.dev` URL and custom domain to `ALLOWED_ORIGINS`.
+
+> If your domain's DNS is on Cloudflare, set the collector's records (`fp.` and `ns1.`) to **DNS only (grey cloud)**. When Cloudflare proxies them, it terminates TLS itself and every visitor shows Cloudflare's TLS fingerprint instead of their own. Proxying the website's own hostname is fine.
+
+**Option A: deploy from your machine**
+```bash
+cd apps/web && pnpm wrangler login
+```
+```bash
+pnpm cf:deploy
+```
+
+**Option B: deploy on every push (Workers Builds)**
+In the Cloudflare dashboard, go to **Workers & Pages → Create → Import a repository** and use these settings:
+- Root directory: `apps/web`
+- Build command: `pnpm opennextjs-cloudflare build`
+- Deploy command: `pnpm opennextjs-cloudflare deploy`
+
+**Settings** (Worker → Settings → Variables and Secrets). `keep_vars` in `wrangler.jsonc` stops deploys from wiping them.
+
+| Variable | Type | Example |
+|---|---|---|
+| `COLLECTOR_URL` | Text | `https://fp.example.com` |
+| `DNS_LEAK_ZONE` | Text | `dns.example.com` (omit to hide the test) |
+| `SITE_URL` | Text | `https://prism.example.com` |
+| `RETENTION_DAYS` | Text | `30` |
+| `DATABASE_URL` | Secret | `postgres://...?sslmode=require` |
+
+**Database:** any Postgres works. Hyperdrive is recommended: it pools connections close to the database, so each request avoids a fresh TLS handshake. Create it and use it in place of `DATABASE_URL`:
+```bash
+pnpm wrangler hyperdrive create prism-db --connection-string="postgres://USER:PASSWORD@HOST:5432/DB"
+```
+Then uncomment the `hyperdrive` block in `apps/web/wrangler.jsonc` and paste the printed id.
+
+**Custom domain:** go to Worker → Settings → Domains & Routes → Add → Custom domain.
+
+**Local preview in the real Workers runtime:** put the settings in `apps/web/.dev.vars` (same `KEY=value` format, git-ignored), then:
+```bash
+cd apps/web && pnpm cf:preview
+```
+
+Notes:
+- **Without a collector:** the `/api/echo` fallback still returns IP, ASN, city and time zone, from Cloudflare's request metadata. TLS and HTTP/2 fingerprints always need the collector.
+- **Rate limiting:** the save limit is per isolate. For a hard limit, add a WAF rate-limiting rule on `/api/scans` (the free plan includes one).
+- **Bundle size:** about 1 MB gzipped, under the 3 MB free-plan limit.
 
 ## Privacy
 Probes run in the browser. IP lookups use a local database, never a third-party API. The collector echoes what it sees and logs nothing. DNS-leak tokens live in memory for 5 minutes. Saved reports are kept for 30 days. See `/privacy`.
