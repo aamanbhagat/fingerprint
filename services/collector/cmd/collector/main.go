@@ -101,7 +101,16 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Printf("collector listening on %s", addr)
-	if err := server.Serve(ctx, ln, tlsCfg, api.Handler()); err != nil {
+	var router *server.Router
+	if up := os.Getenv("PASSTHROUGH_UPSTREAM"); up != "" {
+		hosts := strings.Split(env("COLLECTOR_HOSTS", os.Getenv("AUTOCERT_DOMAINS")), ",")
+		if api.DNSZone != "" {
+			hosts = append(hosts, "*."+api.DNSZone)
+		}
+		router = &server.Router{Hosts: hosts, Upstream: up, ProxyProtocol: os.Getenv("PASSTHROUGH_PROXY_PROTOCOL") != "false"}
+		log.Printf("passthrough: TLS for hosts other than %v goes to %s", hosts, up)
+	}
+	if err := server.Serve(ctx, ln, tlsCfg, api.Handler(), router); err != nil {
 		log.Fatal(err)
 	}
 }

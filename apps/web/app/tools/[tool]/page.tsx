@@ -3,15 +3,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ToolScanner } from '@/components/scan/ToolScanner';
 import { getPublicConfig } from '@/lib/config';
-import { TOOLS, TOOLS_BY_SLUG } from '@/lib/tools';
+import { TOOLS_BY_SLUG } from '@/lib/tools';
 
 type Props = { params: Promise<{ tool: string }> };
 
 export const dynamic = 'force-dynamic';
-
-export function generateStaticParams() {
-  return TOOLS.map((t) => ({ tool: t.slug }));
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = TOOLS_BY_SLUG[(await params).tool];

@@ -1,7 +1,7 @@
 import { tzOffsetMinutes } from '@prism/probes';
 import type { ScanContext } from './context';
 import type { Signal, SignalCell } from './types';
-import { OS_LABEL, osFromClientHints, parseUA, type OS } from './ua';
+import { BROWSER_LABEL, OS_LABEL, osFromClientHints, parseUA, type OS } from './ua';
 import { languagesForCountry } from './knowledge';
 import { primaryLang } from './rules/helpers';
 
@@ -52,7 +52,7 @@ export function buildSignals(ctx: ScanContext): Signal[] {
       worker?.uaDataPlatform ? osCell('Worker Client Hints', osFromClientHints(worker.uaDataPlatform)) : undefined,
     ]),
     signal('browser', 'Browser engine', [
-      n && { source: 'User-Agent', value: ctx.ua ? `${ctx.ua.browser} ${ctx.ua.version ?? ''}`.trim() : n.userAgent, keys: ctx.uaStack ? [ctx.uaStack] : undefined },
+      n && { source: 'User-Agent', value: ctx.ua ? `${BROWSER_LABEL[ctx.ua.browser]} ${ctx.ua.version ?? ''}`.trim() : n.userAgent, keys: ctx.uaStack ? [ctx.uaStack] : undefined },
       ch && { source: 'Client Hints', value: ch.brands.map((b) => `${b.brand} ${b.version}`).join(', '), keys: ['chromium'] },
       n && { source: 'navigator.vendor', value: n.vendor || '(empty)', keys: [n.vendor === 'Google Inc.' ? 'chromium' : n.vendor === '' ? 'firefox' : /Apple/.test(n.vendor) ? 'safari' : n.vendor] },
       col?.tls && { source: 'TLS (JA4)', value: col.tls.ja4, keys: ctx.tlsFamily ? [ctx.tlsFamily] : undefined },

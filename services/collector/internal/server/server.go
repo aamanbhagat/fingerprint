@@ -15,7 +15,8 @@ import (
 )
 
 // Serve accepts TLS connections on ln until ctx is cancelled.
-func Serve(ctx context.Context, ln net.Listener, tlsCfg *tls.Config, handler http.Handler) error {
+// router may be nil (serve every connection locally).
+func Serve(ctx context.Context, ln net.Listener, tlsCfg *tls.Config, handler http.Handler, router *Router) error {
 	cfg := tlsCfg.Clone()
 	if len(cfg.NextProtos) == 0 {
 		cfg.NextProtos = []string{"h2", "http/1.1"}
@@ -54,10 +55,13 @@ func Serve(ctx context.Context, ln net.Listener, tlsCfg *tls.Config, handler htt
 			continue
 		}
 		go func() {
-			tc, hello, err := handshake(raw, cfg)
+			tc, hello, err := handshake(raw, cfg, router)
 			if err != nil {
 				raw.Close()
 				return
+			}
+			if tc == nil {
+				return // passed through to the upstream
 			}
 			proto := tc.ConnectionState().NegotiatedProtocol
 			rec := &recorder{Conn: tc}

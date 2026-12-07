@@ -1,0 +1,13 @@
+# Local development dependencies: Postgres + collector (self-signed cert on :8443).
+# Run the web app with `pnpm dev` (see README).
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: prism, POSTGRES_PASSWORD: prism, POSTGRES_DB: prism }
+    ports: ["5432:5432"]
+  collector:
+    build: ../services/collector
+    ports: ["8443:8443"]
+    environment:
+      LISTEN_ADDR: ":8443"
+      ALLOWED_ORIGINS: "http://localhost:3000"

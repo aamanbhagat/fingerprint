@@ -147,13 +147,18 @@ func (l *chanListener) Close() error {
 func (l *chanListener) Addr() net.Addr { return l.addr }
 
 // handshake performs the TLS handshake, keeping the ClientHello we peeked.
-func handshake(raw net.Conn, cfg *tls.Config) (*tls.Conn, *tlsfp.ClientHello, error) {
+// It returns (nil, nil, nil) when the connection was handed to the router's upstream.
+func handshake(raw net.Conn, cfg *tls.Config, router *Router) (*tls.Conn, *tlsfp.ClientHello, error) {
 	conn, hello, err := peekClientHello(raw)
 	if conn == nil {
 		return nil, nil, err
 	}
 	if err != nil {
 		log.Printf("clienthello parse from %s: %v", raw.RemoteAddr(), err)
+	}
+	if hello != nil && !router.local(hello.ServerName) {
+		router.passthrough(raw, conn)
+		return nil, nil, nil
 	}
 	tc := tls.Server(conn, cfg)
 	_ = tc.SetDeadline(time.Now().Add(15 * time.Second))

@@ -104,3 +104,11 @@ describe('scoring', () => {
     expect(rep.complete).toBe(false);
   });
 });
+
+describe('rule names', () => {
+  it('every rule has a neutral pass name', async () => {
+    const { RULES } = await import('../rules');
+    const { PASS_NAMES } = await import('../names');
+    expect(RULES.filter((r) => !PASS_NAMES[r.id]).map((r) => r.id)).toEqual([]);
+  });
+});

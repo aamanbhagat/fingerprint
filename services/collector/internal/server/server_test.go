@@ -9,6 +9,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/json"
+	"io"
 	"math/big"
 	"net"
 	"net/http"
@@ -38,7 +39,7 @@ func TestFingerprintEndpoint(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	api := &API{IP: ipintel.NewService(nil, nil), AllowedOrigins: []string{"https://prism.test"}}
-	go Serve(ctx, ln, &tls.Config{Certificates: []tls.Certificate{testCert(t)}}, api.Handler())
+	go Serve(ctx, ln, &tls.Config{Certificates: []tls.Certificate{testCert(t)}}, api.Handler(), nil)
 
 	for _, tc := range []struct {
 		name  string
@@ -87,5 +88,53 @@ func TestFingerprintEndpoint(t *testing.T) {
 				t.Errorf("ordered headers missing X-Forwarded-For: %v", fp.Headers)
 			}
 		})
+	}
+}
+
+func TestPassthroughBySNI(t *testing.T) {
+	// Upstream: a plain TLS server that reports the PROXY header it received.
+	upLn, _ := net.Listen("tcp", "127.0.0.1:0")
+	defer upLn.Close()
+	gotHeader := make(chan string, 1)
+	go func() {
+		c, err := upLn.Accept()
+		if err != nil {
+			return
+		}
+		buf := make([]byte, 0, 128)
+		one := make([]byte, 1)
+		for !strings.HasSuffix(string(buf), "\r\n") {
+			if _, err := c.Read(one); err != nil {
+				return
+			}
+			buf = append(buf, one[0])
+		}
+		gotHeader <- string(buf)
+		tc := tls.Server(c, &tls.Config{Certificates: []tls.Certificate{testCert(t)}})
+		_ = tc.Handshake()
+		_, _ = tc.Write([]byte("upstream"))
+		tc.Close()
+	}()
+
+	ln, _ := net.Listen("tcp", "127.0.0.1:0")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	api := &API{IP: ipintel.NewService(nil, nil)}
+	router := &Router{Hosts: []string{"fp.example.com"}, Upstream: upLn.Addr().String(), ProxyProtocol: true}
+	go Serve(ctx, ln, &tls.Config{Certificates: []tls.Certificate{testCert(t)}}, api.Handler(), router)
+
+	c, err := tls.Dial("tcp", ln.Addr().String(), &tls.Config{ServerName: "www.example.com", InsecureSkipVerify: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := make([]byte, 8)
+	if _, err := io.ReadFull(c, b); err != nil || string(b) != "upstream" {
+		t.Fatalf("got %q %v", b, err)
+	}
+	if h := <-gotHeader; !strings.HasPrefix(h, "PROXY TCP4 127.0.0.1 127.0.0.1 ") {
+		t.Errorf("proxy header %q", h)
+	}
+	if router.local("fp.example.com") != true || router.local("www.example.com") != false {
+		t.Error("routing table")
 	}
 }

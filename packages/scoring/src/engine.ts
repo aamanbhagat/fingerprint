@@ -2,6 +2,7 @@ import type { ScanResults } from '@prism/probes';
 import { ScanContext } from './context';
 import { RULES } from './rules';
 import { buildSignals } from './signals';
+import { PASS_NAMES } from './names';
 import type { Category, CategoryScore, Finding, Report, Rule, Verdict } from './types';
 
 export const CATEGORIES: { id: Category; label: string; description: string }[] = [
@@ -40,6 +41,7 @@ function evaluateRule(rule: Rule, ctx: ScanContext, complete: boolean): Finding 
   } catch (e) {
     outcome = { status: 'skip' as const, detail: `Rule error: ${(e as Error).message}` };
   }
+  if (outcome.status === 'pass' && PASS_NAMES[rule.id]) base.title = PASS_NAMES[rule.id];
   const deduction = outcome.status === 'fail' ? rule.weight : outcome.status === 'warn' ? Math.ceil(rule.weight / 2) : 0;
   return { ...base, ...outcome, deduction };
 }
@@ -88,8 +90,8 @@ export function score(results: ScanResults, opts: ScoreOptions = {}): Report {
   const summary = issues.length
     ? `${issues.length} issue${issues.length > 1 ? 's' : ''} found. Biggest: ${issues
         .slice(0, 3)
-        .map((f) => f.title.toLowerCase())
-        .join('; ')}.`
+        .map((f) => f.title)
+        .join(' · ')}.`
     : VERDICTS[verdict].description;
 
   return { score: finalScore, verdict, categories, findings, signals: buildSignals(ctx), complete, summary };

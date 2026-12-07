@@ -38,9 +38,14 @@ export function ReportView({
       <section className="card relative overflow-hidden p-6 sm:p-8" aria-live="polite">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-gradient-to-br from-violet-500/15 via-indigo-500/10 to-cyan-400/10 blur-3xl" />
         <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center">
-          <div className="flex items-center gap-6">
-            <ScoreRing score={report.score} verdict={report.verdict} pending={pending} />
-            <div className="lg:hidden">
+          <div className="flex items-center gap-5 sm:gap-6">
+            <div className="sm:hidden">
+              <ScoreRing score={report.score} verdict={report.verdict} pending={pending} size={124} />
+            </div>
+            <div className="hidden sm:block">
+              <ScoreRing score={report.score} verdict={report.verdict} pending={pending} />
+            </div>
+            <div className="min-w-0 lg:hidden">
               <VerdictText pending={pending} label={v.label} cls={style.text} summary={pending ? undefined : report.summary} />
             </div>
           </div>
@@ -91,10 +96,10 @@ function VerdictText({ pending, label, cls, summary }: { pending?: boolean; labe
   return (
     <div>
       <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Verdict</p>
-      <h1 className={cn('text-3xl font-semibold tracking-tight sm:text-4xl', pending ? 'text-zinc-400' : cls)}>
+      <h1 className={cn('break-words text-2xl font-semibold tracking-tight sm:text-4xl', pending ? 'text-zinc-400' : cls)}>
         {pending ? 'Scanning your browser…' : label}
       </h1>
-      {summary && <p className="mt-1 max-w-2xl text-[15px] text-zinc-600 dark:text-zinc-400">{summary}</p>}
+      {summary && <p className="mt-1 max-w-2xl text-sm text-zinc-600 sm:text-[15px] dark:text-zinc-400">{summary}</p>}
     </div>
   );
 }

@@ -30,7 +30,7 @@ export function ScoreRing({ score, verdict, pending, size = 168 }: { score: numb
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={cn('text-5xl font-semibold tabular-nums tracking-tight', pending && 'text-zinc-400')}>{pending ? '…' : score}</span>
+        <span className={cn('font-semibold tabular-nums tracking-tight', size < 150 ? 'text-4xl' : 'text-5xl', pending && 'text-zinc-400')}>{pending ? '…' : score}</span>
         <span className="text-xs font-medium uppercase tracking-wider text-zinc-500">{pending ? 'scanning' : 'of 100'}</span>
       </div>
     </div>

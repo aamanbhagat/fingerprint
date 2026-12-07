@@ -1,0 +1,17 @@
+{
+	email {$ACME_EMAIL}
+	servers :443 {
+		# TLS arrives via the collector's SNI passthrough; recover the client IP.
+		listener_wrappers {
+			proxy_protocol {
+				allow 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+			}
+			tls
+		}
+	}
+}
+
+{$SITE_HOST} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
