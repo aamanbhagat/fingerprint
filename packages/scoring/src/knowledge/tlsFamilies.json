@@ -1,0 +1,15 @@
+{
+  "_comment": "JA4 cipher-hash (2nd section) -> TLS stack family. Order-insensitive, so stable across Chromium's extension shuffling. Extend as new stacks are observed.",
+  "cipherHashes": {
+    "8daaf6152771": "chromium",
+    "5b57614c22b0": "firefox",
+    "a09f3c656075": "safari"
+  },
+  "_comment_pseudo": "HTTP/2 pseudo-header order -> browser family (Akamai fingerprint 4th section).",
+  "pseudoHeaderOrder": {
+    "m,a,s,p": "chromium",
+    "m,p,a,s": "firefox",
+    "m,s,p,a": "safari",
+    "m,s,a,p": "safari"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "_comment": "ISO 3166 alpha-2 country -> plausible primary browser languages (ISO 639-1). English is treated as plausible everywhere.",
+  "AE": ["ar"], "AR": ["es"], "AT": ["de"], "AU": ["en"], "BD": ["bn"], "BE": ["nl", "fr", "de"],
+  "BG": ["bg"], "BR": ["pt"], "BY": ["be", "ru"], "CA": ["en", "fr"], "CH": ["de", "fr", "it", "rm"],
+  "CL": ["es"], "CN": ["zh"], "CO": ["es"], "CZ": ["cs"], "DE": ["de"], "DK": ["da"], "DZ": ["ar", "fr"],
+  "EE": ["et", "ru"], "EG": ["ar"], "ES": ["es", "ca", "gl", "eu"], "FI": ["fi", "sv"], "FR": ["fr"],
+  "GB": ["en", "cy", "gd"], "GR": ["el"], "HK": ["zh"], "HR": ["hr"], "HU": ["hu"], "ID": ["id", "jv"],
+  "IE": ["en", "ga"], "IL": ["he", "ar", "ru"], "IN": ["hi", "bn", "te", "mr", "ta", "ur", "gu", "kn", "ml", "pa"],
+  "IQ": ["ar", "ku"], "IR": ["fa"], "IS": ["is"], "IT": ["it"], "JP": ["ja"], "KE": ["sw"], "KR": ["ko"],
+  "KZ": ["kk", "ru"], "LT": ["lt"], "LU": ["lb", "fr", "de"], "LV": ["lv", "ru"], "MA": ["ar", "fr"],
+  "MD": ["ro", "ru"], "MX": ["es"], "MY": ["ms", "zh"], "NG": ["ha", "yo", "ig"], "NL": ["nl"], "NO": ["nb", "nn", "no"],
+  "NZ": ["en", "mi"], "PE": ["es"], "PH": ["fil", "tl"], "PK": ["ur"], "PL": ["pl"], "PT": ["pt"],
+  "RO": ["ro"], "RS": ["sr"], "RU": ["ru"], "SA": ["ar"], "SE": ["sv"], "SG": ["zh", "ms", "ta"],
+  "SI": ["sl"], "SK": ["sk"], "TH": ["th"], "TR": ["tr"], "TW": ["zh"], "UA": ["uk", "ru"],
+  "US": ["en", "es"], "UY": ["es"], "UZ": ["uz", "ru"], "VE": ["es"], "VN": ["vi"], "ZA": ["en", "af", "zu", "xh"]
+}

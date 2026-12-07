@@ -1,0 +1,14 @@
+node_modules
+.next
+dist
+coverage
+.turbo
+*.log
+.env
+.env.local
+services/collector/bin
+services/collector/certs/*.pem
+infra/data
+test-results
+playwright-report
+*.mmdb
