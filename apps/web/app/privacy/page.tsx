@@ -18,6 +18,10 @@ export default function Privacy() {
           The DNS leak test looks up random hostnames. Our DNS server keeps the resolver addresses for those random tokens
           in memory for 5 minutes, so your browser can fetch them, and then forgets them.
         </li>
+        <li>
+          Your IP address is looked up in a database stored on our own server (DB-IP Lite). It is never sent to a
+          third-party geolocation API.
+        </li>
         <li>The WebRTC test contacts a public STUN server, as any video-call site would.</li>
         <li>Your last 10 scans are kept in your browser&apos;s localStorage for the Compare feature. Clearing site data removes them.</li>
       </ul>

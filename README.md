@@ -8,7 +8,7 @@ Prism shows what any website can learn about your browser and connection, then e
   - JA3, JA3n and JA4 from the raw ClientHello
   - the Akamai HTTP/2 fingerprint
   - headers in wire order, plus proxy-header detection
-  - IP intelligence: MaxMind, datacenter/VPN ASNs, the live Tor exit list
+  - IP intelligence: DB-IP Lite by default (MaxMind or IPinfo by config), datacenter/VPN ASNs, the live Tor exit list
   - an authoritative DNS server for **DNS-leak** tests
 - **23 browser probes.**
   - Navigator, Client Hints, Intl and time zone, screen
@@ -33,7 +33,7 @@ packages/probes/     Browser probe library + streaming runner (TypeScript, no Re
 packages/scoring/    Rule engine, consistency signals, knowledge tables (shared by UI and API)
 services/collector/  Go service: TLS/H2 fingerprinting, IP intel, DNS-leak nameserver, SNI passthrough
 infra/               docker-compose (prod + dev), Caddyfile, .env.example
-scripts/             fetch-geoip.sh (MaxMind GeoLite2)
+scripts/             fetch-ipdb.sh (DB-IP Lite or MaxMind GeoLite2, for offline installs)
 ```
 
 ## Development
@@ -61,11 +61,24 @@ Open https://localhost:8443/healthz once and accept the self-signed certificate,
 | `LISTEN_ADDR` | HTTPS listener (default `:8443`) |
 | `TLS_CERT`, `TLS_KEY` / `AUTOCERT_DOMAINS`, `AUTOCERT_EMAIL`, `AUTOCERT_CACHE` | Certificates from files, or from Let's Encrypt (TLS-ALPN-01) |
 | `ALLOWED_ORIGINS` | CORS origins (comma-separated, default `*`) |
-| `IPINTEL_PROVIDER` | `maxmind` (default) or `ipinfo` (with `IPINFO_TOKEN`) |
-| `MAXMIND_CITY_DB`, `MAXMIND_ASN_DB` | Paths to GeoLite2 `.mmdb` files |
+| `IPINTEL_PROVIDER` | `dbip` (default), `maxmind`, `ipinfo` (with `IPINFO_TOKEN`) or `none` |
+| `IPDB_DIR`, `DBIP_AUTO_UPDATE`, `DBIP_BASE_URL` | DB-IP Lite: download directory (default `./data`), daily freshness check (default on), mirror URL |
+| `DBIP_CITY_DB`, `DBIP_ASN_DB` | Use DB-IP files you manage yourself (disables auto-download) |
+| `MAXMIND_CITY_DB`, `MAXMIND_ASN_DB` | Paths to GeoLite2 `.mmdb` files when `IPINTEL_PROVIDER=maxmind` |
 | `TOR_EXIT_LIST_URL` | Tor exit list, refreshed every 6 h (empty string disables it) |
 | `DNS_LEAK_ZONE`, `DNS_ADDR`, `DNS_ANSWER_IPV4/IPV6` | Enable the DNS-leak nameserver |
 | `PASSTHROUGH_UPSTREAM`, `COLLECTOR_HOSTS` | Route TLS for other hostnames, still encrypted, to an upstream (with a PROXY-protocol header) |
+
+### IP database
+By default the collector uses **DB-IP Lite** (City + ASN). It is free, needs no account, and allows commercial use with attribution (CC BY 4.0), which the UI shows. On first start the collector downloads it into `IPDB_DIR` (about 130 MB unpacked). After that it checks daily for the monthly edition, validates each download before swapping it in without a restart, and retries every 10 minutes if a download fails.
+
+DB-IP Lite has no time-zone field. The collector estimates the IP's time zone from its country and coordinates, using the nearest zone in the tz database's `zone1970.tab`. Because an estimate can be one zone off near borders, a 1-hour gap is reported as a warning instead of a failure.
+
+**Switching to MaxMind later** is a configuration change, because both vendors use the same `.mmdb` format:
+```bash
+MAXMIND_LICENSE_KEY=… ./scripts/fetch-ipdb.sh maxmind
+```
+Then set `IPINTEL_PROVIDER=maxmind`, `MAXMIND_CITY_DB=/data/GeoLite2-City.mmdb` and `MAXMIND_ASN_DB=/data/GeoLite2-ASN.mmdb`, and restart the collector. MaxMind includes real time zones, so the estimate is no longer used.
 
 ### Web environment variables
 `COLLECTOR_URL`, `DNS_LEAK_ZONE`, `STUN_URL`, `DATABASE_URL`, `SITE_URL`, `RETENTION_DAYS`. They are read at request time, so one image works in every environment.
@@ -94,9 +107,6 @@ The e2e suite checks that headless Playwright is classified as **Automated** and
    cp infra/.env.example infra/.env
    ```
    ```bash
-   MAXMIND_LICENSE_KEY=… ./scripts/fetch-geoip.sh
-   ```
-   ```bash
    sudo chown -R 65532 infra/data/collector
    ```
 3. Start the stack:
@@ -107,4 +117,4 @@ The e2e suite checks that headless Playwright is classified as **Automated** and
 The collector owns port 443. It fingerprints connections for `COLLECTOR_HOST` and forwards every other SNI to Caddy, still encrypted and with a PROXY-protocol header, so the website and the collector share one IP without a TLS-terminating proxy hiding the ClientHello.
 
 ## Privacy
-Probes run in the browser. The collector echoes what it sees and logs nothing. DNS-leak tokens live in memory for 5 minutes. Saved reports are kept for 30 days. See `/privacy`.
+Probes run in the browser. IP lookups use a local database, never a third-party API. The collector echoes what it sees and logs nothing. DNS-leak tokens live in memory for 5 minutes. Saved reports are kept for 30 days. See `/privacy`.

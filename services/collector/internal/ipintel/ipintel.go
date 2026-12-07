@@ -4,6 +4,9 @@ package ipintel
 
 import (
 	"net"
+
+	"github.com/aamanbhagat/fingerprint/services/collector/internal/tzguess"
+
 	"regexp"
 	"sync"
 	"time"
@@ -23,13 +26,16 @@ type Info struct {
 	Longitude        *float64 `json:"longitude,omitempty"`
 	AccuracyRadiusKm int      `json:"accuracyRadiusKm,omitempty"`
 	TimeZone         string   `json:"timeZone,omitempty"`
-	ASN              uint     `json:"asn,omitempty"`
-	Org              string   `json:"org,omitempty"`
-	IsDatacenter     *bool    `json:"isDatacenter,omitempty"`
-	IsVPN            *bool    `json:"isVpn,omitempty"`
-	IsTor            *bool    `json:"isTor,omitempty"`
-	IsProxy          *bool    `json:"isProxy,omitempty"`
-	Provider         string   `json:"provider,omitempty"`
+	// TimeZoneEstimated is set when the database had no time zone and it was
+	// inferred from the country and coordinates (DB-IP Lite).
+	TimeZoneEstimated bool   `json:"timeZoneEstimated,omitempty"`
+	ASN               uint   `json:"asn,omitempty"`
+	Org               string `json:"org,omitempty"`
+	IsDatacenter      *bool  `json:"isDatacenter,omitempty"`
+	IsVPN             *bool  `json:"isVpn,omitempty"`
+	IsTor             *bool  `json:"isTor,omitempty"`
+	IsProxy           *bool  `json:"isProxy,omitempty"`
+	Provider          string `json:"provider,omitempty"`
 }
 
 // Provider looks up geo and network data. Implementations must be safe for
@@ -81,6 +87,10 @@ func (s *Service) Lookup(ipStr string) Info {
 			got.IP, got.Version, got.Provider = info.IP, info.Version, s.provider.Name()
 			info = got
 		}
+	}
+	if info.TimeZone == "" && info.CountryCode != "" {
+		info.TimeZone = tzguess.Guess(info.CountryCode, info.Latitude, info.Longitude)
+		info.TimeZoneEstimated = info.TimeZone != ""
 	}
 	if info.ASN != 0 || info.Org != "" {
 		dc := IsHostingASN(info.ASN) || hostingOrg.MatchString(info.Org)

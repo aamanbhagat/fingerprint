@@ -22,8 +22,12 @@ services:
       HTTP_ADDR: ":8080" # Caddy owns :80; the collector uses TLS-ALPN-01 on :443 instead
       ALLOWED_ORIGINS: https://${SITE_HOST}
       PASSTHROUGH_UPSTREAM: caddy:443
-      MAXMIND_CITY_DB: /data/GeoLite2-City.mmdb
-      MAXMIND_ASN_DB: /data/GeoLite2-ASN.mmdb
+      # IP database: DB-IP Lite, downloaded into /data on first start and refreshed monthly.
+      # To switch to MaxMind later: IPINTEL_PROVIDER=maxmind + MAXMIND_CITY_DB/MAXMIND_ASN_DB.
+      IPINTEL_PROVIDER: ${IPINTEL_PROVIDER:-dbip}
+      IPDB_DIR: /data
+      MAXMIND_CITY_DB: ${MAXMIND_CITY_DB:-}
+      MAXMIND_ASN_DB: ${MAXMIND_ASN_DB:-}
       DNS_LEAK_ZONE: ${DNS_LEAK_ZONE}
       DNS_ADDR: ":5353"
       DNS_ANSWER_IPV4: ${PUBLIC_IPV4}

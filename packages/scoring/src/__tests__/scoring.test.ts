@@ -112,3 +112,19 @@ describe('rule names', () => {
     expect(RULES.filter((r) => !PASS_NAMES[r.id]).map((r) => r.id)).toEqual([]);
   });
 });
+
+describe('estimated IP time zones', () => {
+  const withIp = (timeZone: string) =>
+    patch(cleanChrome(), 'collector', {
+      ip: { ip: '203.0.113.10', countryCode: 'US', timeZone, timeZoneEstimated: true, asn: 7922, org: 'Comcast', isDatacenter: false, isVpn: false, isTor: false },
+    });
+  it('only warns when an estimated zone is one hour off', () => {
+    // Browser is America/New_York (UTC-5 in January); Chicago is UTC-6.
+    const f = run(withIp('America/Chicago')).findings.find((x) => x.id === 'loc.timezone')!;
+    expect(f.status).toBe('warn');
+    expect(f.detail).toMatch(/estimated/);
+  });
+  it('still fails when an estimated zone is far off', () => {
+    expect(statusOf(run(withIp('America/Los_Angeles')), 'loc.timezone')).toBe('fail');
+  });
+});

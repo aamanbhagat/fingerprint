@@ -20,13 +20,17 @@ export const locationRules = defineRules([
     probes: ['intl', 'collector'],
     evaluate(ctx) {
       const intl = ctx.get('intl');
-      const ipTz = ctx.get('collector')?.ip?.timeZone;
+      const ipInfo = ctx.get('collector')?.ip;
+      const ipTz = ipInfo?.timeZone;
       if (!intl) return skip();
       if (!ipTz) return skip('IP time zone unknown');
       if (intl.timeZone === ipTz) return pass(`${intl.timeZone} on both`);
       const a = tzOffsetMinutes(intl.timeZone, ctx.now);
       const b = tzOffsetMinutes(ipTz, ctx.now);
       if (a !== undefined && a === b) return pass(`${intl.timeZone} ≈ ${ipTz} (same offset)`);
+      // An estimated IP time zone can be off by one zone near borders: only warn for a 1-hour gap.
+      if (ipInfo?.timeZoneEstimated && a !== undefined && b !== undefined && Math.abs(a - b) <= 60)
+        return warn(`Browser: ${intl.timeZone}, IP: ~${ipTz} (estimated from location, 1 hour apart)`, { browser: intl.timeZone, ip: ipTz, estimated: true });
       return fail(
         `Browser: ${intl.timeZone} (${a !== undefined ? fmtOffset(a) : '?'}), IP: ${ipTz} (${b !== undefined ? fmtOffset(b) : '?'})`,
         { browser: intl.timeZone, ip: ipTz },

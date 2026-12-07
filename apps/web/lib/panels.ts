@@ -17,6 +17,9 @@ export interface PanelDef<T = any> {
   rows: (d: T) => Row[];
 }
 
+const PROVIDERS: Record<string, string> = { dbip: 'DB-IP Lite (CC BY 4.0)', maxmind: 'MaxMind GeoLite2', ipinfo: 'IPinfo' };
+export const providerLabel = (p?: string) => (p ? (PROVIDERS[p] ?? p) : undefined);
+
 const yesBad = (v: boolean | undefined): Row['tone'] => (v ? 'bad' : 'good');
 
 export const PANEL_GROUPS: { id: PanelGroup; label: string }[] = [
@@ -34,7 +37,7 @@ export const PANELS: Record<string, PanelDef> = {
     rows: (d: CollectorData) => [
       { label: 'IP address', value: d.ip.ip, mono: true },
       { label: 'Location', value: [d.ip.city, d.ip.region, d.ip.country].filter(Boolean).join(', ') ? `${flag(d.ip.countryCode)} ${[d.ip.city, d.ip.region, d.ip.country].filter(Boolean).join(', ')}` : undefined },
-      { label: 'Time zone', value: d.ip.timeZone },
+      { label: 'Time zone', value: d.ip.timeZone && (d.ip.timeZoneEstimated ? `${d.ip.timeZone} (estimated)` : d.ip.timeZone) },
       { label: 'ISP / ASN', value: d.ip.asn ? `AS${d.ip.asn} ${d.ip.org ?? ''}` : d.ip.org },
       { label: 'Datacenter', value: d.ip.isDatacenter, tone: yesBad(d.ip.isDatacenter) },
       { label: 'VPN / proxy network', value: d.ip.isVpn, tone: yesBad(d.ip.isVpn) },
@@ -47,6 +50,7 @@ export const PANELS: Record<string, PanelDef> = {
       { label: 'TLS stack', value: d.tls?.family },
       { label: 'HTTP/2 (Akamai)', value: d.http2?.akamai, mono: true },
       { label: 'Proxy headers', value: d.proxyHeaders, tone: d.proxyHeaders?.length ? 'bad' : 'good' },
+      { label: 'IP database', value: providerLabel(d.ip.provider) },
       { label: 'Data source', value: d.source === 'collector' ? 'Direct collector' : 'Fallback (no TLS data)' },
     ],
   },

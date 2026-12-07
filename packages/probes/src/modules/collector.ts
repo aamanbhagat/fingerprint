@@ -13,6 +13,8 @@ export interface IpIntel {
   longitude?: number;
   accuracyRadiusKm?: number;
   timeZone?: string;
+  /** Time zone inferred from country + coordinates (the IP database has none, e.g. DB-IP Lite). */
+  timeZoneEstimated?: boolean;
   asn?: number;
   org?: string;
   isDatacenter?: boolean;

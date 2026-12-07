@@ -12,3 +12,4 @@ infra/data
 test-results
 playwright-report
 *.mmdb
+services/collector/data

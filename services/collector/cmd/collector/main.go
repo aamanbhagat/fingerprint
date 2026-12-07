@@ -39,24 +39,54 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// IP intelligence provider.
+	// IP intelligence provider. DB-IP Lite is the default: free, no account,
+	// downloaded automatically. MaxMind GeoLite2 and IPinfo are drop-in options.
 	var provider ipintel.Provider
-	switch env("IPINTEL_PROVIDER", "maxmind") {
+	switch name := env("IPINTEL_PROVIDER", "dbip"); name {
+	case "none":
+		log.Print("ipintel: disabled")
 	case "ipinfo":
 		provider = &ipintel.IPinfo{Token: os.Getenv("IPINFO_TOKEN")}
-	default:
-		city, asn := os.Getenv("MAXMIND_CITY_DB"), os.Getenv("MAXMIND_ASN_DB")
-		if city != "" || asn != "" {
-			mm, err := ipintel.OpenMaxMind(city, asn)
-			if err != nil {
-				log.Fatalf("maxmind: %v", err)
-			}
-			provider = mm
-		} else {
-			log.Print("ipintel: no MAXMIND_CITY_DB / MAXMIND_ASN_DB set; geolocation disabled")
+	case "maxmind":
+		mm, err := ipintel.OpenMMDB("maxmind", os.Getenv("MAXMIND_CITY_DB"), os.Getenv("MAXMIND_ASN_DB"))
+		if err != nil {
+			log.Fatalf("maxmind: %v", err)
 		}
+		if !mm.Ready() {
+			log.Print("ipintel: set MAXMIND_CITY_DB / MAXMIND_ASN_DB to GeoLite2 .mmdb files")
+		}
+		provider = mm
+	case "dbip":
+		db := ipintel.NewMMDB("dbip")
+		provider = db
+		if city, asn := os.Getenv("DBIP_CITY_DB"), os.Getenv("DBIP_ASN_DB"); city != "" || asn != "" {
+			if err := db.Swap(city, asn); err != nil { // manually managed files
+				log.Fatalf("dbip: %v", err)
+			}
+			break
+		}
+		up := &ipintel.DBIPUpdater{BaseURL: os.Getenv("DBIP_BASE_URL"), Dir: env("IPDB_DIR", "data"), DB: db}
+		city, asn := up.Paths()
+		_ = db.Swap(existingFile(city), existingFile(asn)) // serve the last download immediately
+		if env("DBIP_AUTO_UPDATE", "true") != "false" {
+			go func() {
+				_, err := up.Update(ctx)
+				if err != nil {
+					log.Printf("ipintel: DB-IP download failed, will retry: %v", err)
+				}
+				up.Run(ctx, 24*time.Hour, err)
+			}()
+		} else if !db.Ready() {
+			log.Printf("ipintel: no DB-IP databases in %s and DBIP_AUTO_UPDATE=false", up.Dir)
+		}
+	default:
+		log.Fatalf("ipintel: unknown IPINTEL_PROVIDER %q (dbip, maxmind, ipinfo, none)", name)
 	}
-	tor := ipintel.NewTorList(env("TOR_EXIT_LIST_URL", "https://check.torproject.org/torbulkexitlist"))
+	torURL, set := os.LookupEnv("TOR_EXIT_LIST_URL") // set but empty disables the Tor check
+	if !set {
+		torURL = "https://check.torproject.org/torbulkexitlist"
+	}
+	tor := ipintel.NewTorList(torURL)
 	go tor.Run(ctx, 6*time.Hour)
 	api := &server.API{
 		IP:             ipintel.NewService(provider, tor),
@@ -113,6 +143,13 @@ func main() {
 	if err := server.Serve(ctx, ln, tlsCfg, api.Handler(), router); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func existingFile(p string) string {
+	if _, err := os.Stat(p); err == nil {
+		return p
+	}
+	return ""
 }
 
 func selfSigned() tls.Certificate {
